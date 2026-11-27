@@ -238,7 +238,7 @@
       var s = await sb.auth.getSession();
       var tok = s.data && s.data.session && s.data.session.access_token;
       if (!tok) throw new Error('no session');
-      var resp = await fetch(sb.supabaseUrl + '/functions/v1/ai-image', {
+      var resp = await fetch(sb.supabaseUrl + '/functions/v1/smart-action', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
