@@ -32,7 +32,7 @@
   .ai-t .ai-gap{height:6px}
   .ai-typing > div:last-child::after{content:"▌";margin-left:2px;animation:aiBlink 1s infinite}
   .ai-meta{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:3px;font-size:11px;opacity:.65}
-  .ai-cp{background:transparent;border:0;color:inherit;cursor:pointer;font-size:11px;padding:0;font-family:inherit}
+  .ai-cp{background:transparent;border:0;color:inherit;cursor:pointer;font-size:11px;padding:0;font-family:inherit;text-decoration:none}
   .ai-dots i{display:inline-block;width:7px;height:7px;margin:4px 2px;border-radius:50%;background:currentColor;opacity:.4;animation:aiBlink 1.2s infinite}
   .ai-dots i:nth-child(2){animation-delay:.2s}
   .ai-dots i:nth-child(3){animation-delay:.4s}
@@ -47,8 +47,13 @@
   .ai-row input:focus{border-color:#4f7cff}
   .ai-send{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;cursor:pointer;font-size:16px;flex-shrink:0}
   .ai-send:disabled{opacity:.5}
-    .ai-t .ai-h{font-weight:700;font-size:16px;margin:12px 0 4px}
+  .ai-t .ai-h{font-weight:700;font-size:16px;margin:12px 0 4px}
   .ai-t .ai-nu{padding-left:4px}
+
+  .ai-img{width:44px;height:44px;border-radius:50%;border:1px solid var(--line,#2a3b5c);background:transparent;color:inherit;cursor:pointer;font-size:18px;flex-shrink:0}
+  .ai-img.on{background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;border-color:transparent}
+  .ai-img:disabled{opacity:.5}
+  .ai-pic{max-width:100%;border-radius:12px;display:block;margin:4px 0}
   `;
   document.head.appendChild(style);
 
@@ -61,12 +66,12 @@
   box.className = 'ai-box';
   box.innerHTML =
     '<div class="ai-head"><span class="ai-av">🤖</span>' +
-    '<div class="ai-ttl"><b>Hablullah AI</b><small>অনলাইন • যেকোনো প্রশ্ন করুন</small></div>' +
+    '<div class="ai-ttl"><b>Hablullah AI</b><small>অনলাইন • প্রশ্ন করুন বা ছবি বানান</small></div>' +
     '<button class="ai-hb ai-clr" aria-label="চ্যাট মুছুন" title="নতুন চ্যাট">🗑</button>' +
     '<button class="ai-hb ai-x" aria-label="বন্ধ করুন">✕</button></div>' +
     '<div class="ai-msgs"></div>' +
     '<div class="ai-chips"></div>' +
-    '<div class="ai-row"><input maxlength="1500" placeholder="প্রশ্ন লিখুন..."><button class="ai-send" aria-label="পাঠান">➤</button></div>';
+    '<div class="ai-row"><button class="ai-img" aria-label="ছবি বানান" title="ছবি বানান">🎨</button><input maxlength="1500" placeholder="প্রশ্ন লিখুন..."><button class="ai-send" aria-label="পাঠান">➤</button></div>';
 
   var ov = document.createElement('div');
   ov.className = 'ai-ov';
@@ -79,8 +84,10 @@
   var chips = box.querySelector('.ai-chips');
   var inp = box.querySelector('input');
   var sendBtn = box.querySelector('.ai-send');
+  var imgBtn = box.querySelector('.ai-img');
   var busy = false;
   var greeted = false;
+  var imgMode = false;
   var hist = [];
 
   var QUICK = [
@@ -97,10 +104,22 @@
     chips.appendChild(c);
   });
 
+  function setImgMode(on) {
+    imgMode = on;
+    imgBtn.classList.toggle('on', on);
+    inp.placeholder = on ? 'কেমন ছবি চান লিখুন...' : 'প্রশ্ন লিখুন...';
+  }
+  imgBtn.onclick = function () {
+    if (busy) return;
+    setImgMode(!imgMode);
+    try { inp.focus(); } catch (e) {}
+  };
+
   function nowTime() {
     try { return new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }); }
     catch (e) { return ''; }
   }
+
   function inline(row, line) {
     line.split(/(\*\*[^*]+\*\*)/).forEach(function (part) {
       if (/^\*\*[^*]+\*\*$/.test(part)) {
@@ -129,6 +148,7 @@
       el.appendChild(row);
     });
   }
+
   function add(text, who) {
     var d = document.createElement('div');
     d.className = 'ai-m ' + (who === 'me' ? 'ai-me' : 'ai-bot');
@@ -169,7 +189,7 @@
 
   function greet() {
     var g = add('', 'bot');
-    finish(g, 'আসসালামু আলাইকুম! 👋 আমি Hablullah AI।\nযেকোনো বিষয়ে প্রশ্ন করতে পারেন, আমি উত্তর দেওয়ার চেষ্টা করব।', false);
+    finish(g, 'আসসালামু আলাইকুম! 👋 আমি Hablullah AI।\nযেকোনো বিষয়ে প্রশ্ন করতে পারেন। নিচের 🎨 বাটনে চেপে ছবিও বানাতে পারেন।', false);
   }
 
   function toggle(show) {
@@ -194,6 +214,7 @@
     if (busy) return;
     msgs.textContent = '';
     hist = [];
+    setImgMode(false);
     chips.style.display = 'flex';
     greet();
   };
@@ -201,9 +222,68 @@
     if (e.key === 'Escape') toggle(false);
   });
 
+  // ছবি বানানো
+  async function genImage(text) {
+    busy = true;
+    sendBtn.disabled = true;
+    imgBtn.disabled = true;
+    inp.value = '';
+    chips.style.display = 'none';
+    var mine = add('', 'me');
+    finish(mine, '🎨 ' + text, false);
+    var wait = add('', 'bot');
+    wait.t.textContent = '🎨 ছবি তৈরি হচ্ছে... (৫–২০ সেকেন্ড লাগতে পারে)';
+
+    try {
+      var s = await sb.auth.getSession();
+      var tok = s.data && s.data.session && s.data.session.access_token;
+      if (!tok) throw new Error('no session');
+      var resp = await fetch(sb.supabaseUrl + '/functions/v1/ai-image', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + tok,
+          'apikey': sb.supabaseKey
+        },
+        body: JSON.stringify({ prompt: text })
+      });
+      var data = {};
+      try { data = await resp.json(); } catch (e) {}
+      if (!resp.ok || !data.image) throw new Error(data.error || ('http ' + resp.status));
+
+      wait.t.textContent = '';
+      var img = document.createElement('img');
+      img.className = 'ai-pic';
+      img.alt = text;
+      img.src = data.image;
+      wait.t.appendChild(img);
+
+      wait.meta.textContent = '';
+      var dl = document.createElement('a');
+      dl.className = 'ai-cp';
+      dl.textContent = '⬇ ডাউনলোড';
+      dl.href = data.image;
+      dl.download = 'hablullah-image.jpg';
+      wait.meta.appendChild(dl);
+      var tm = document.createElement('span');
+      tm.textContent = nowTime();
+      wait.meta.appendChild(tm);
+    } catch (e) {
+      console.error(e);
+      var m = String(e && e.message || '');
+      wait.t.textContent = /[ঀ-৿]/.test(m) ? m : 'ছবি বানাতে পারলাম না, একটু পরে চেষ্টা করুন';
+    }
+    msgs.scrollTop = msgs.scrollHeight;
+    setImgMode(false);
+    busy = false;
+    sendBtn.disabled = false;
+    imgBtn.disabled = false;
+  }
+
   async function send() {
     var text = inp.value.trim();
     if (!text || busy) return;
+    if (imgMode) { return genImage(text); }
     busy = true;
     sendBtn.disabled = true;
     inp.value = '';
