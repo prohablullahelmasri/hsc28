@@ -42,18 +42,25 @@
   .ai-chip{background:transparent;border:1px solid #4f7cff;color:inherit;border-radius:16px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit;transition:background .15s}
   .ai-chip:hover{background:rgba(79,124,255,.18)}
 
-  .ai-row{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line,#2a3b5c)}
-  .ai-row input{flex:1;min-width:0;padding:11px 15px;border-radius:22px;border:1px solid var(--line,#2a3b5c);background:transparent;color:inherit;font-size:16px;font-family:inherit;outline:none}
-  .ai-row input:focus{border-color:#4f7cff}
+  .ai-row{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line,#2a3b5c);align-items:center}
+  .ai-row input[type=text]{flex:1;min-width:0;padding:11px 15px;border-radius:22px;border:1px solid var(--line,#2a3b5c);background:transparent;color:inherit;font-size:16px;font-family:inherit;outline:none}
+  .ai-row input[type=text]:focus{border-color:#4f7cff}
   .ai-send{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;cursor:pointer;font-size:16px;flex-shrink:0}
   .ai-send:disabled{opacity:.5}
   .ai-t .ai-h{font-weight:700;font-size:16px;margin:12px 0 4px}
   .ai-t .ai-nu{padding-left:4px}
 
-  .ai-img{width:44px;height:44px;border-radius:50%;border:1px solid var(--line,#2a3b5c);background:transparent;color:inherit;cursor:pointer;font-size:18px;flex-shrink:0}
+  .ai-img,.ai-att{width:42px;height:42px;border-radius:50%;border:1px solid var(--line,#2a3b5c);background:transparent;color:inherit;cursor:pointer;font-size:18px;flex-shrink:0}
   .ai-img.on{background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;border-color:transparent}
-  .ai-img:disabled{opacity:.5}
+  .ai-img:disabled,.ai-att:disabled{opacity:.5}
   .ai-pic{max-width:100%;border-radius:12px;display:block;margin:4px 0}
+  .ai-up{max-width:220px;max-height:200px;border-radius:12px;display:block;margin:2px 0 6px}
+
+  .ai-prev{display:none;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line,#2a3b5c)}
+  .ai-prev.show{display:flex}
+  .ai-prev img{width:54px;height:54px;object-fit:cover;border-radius:10px}
+  .ai-prev span{flex:1;font-size:13px;opacity:.85}
+  .ai-prev button{background:rgba(127,127,127,.25);border:0;color:inherit;width:28px;height:28px;border-radius:50%;cursor:pointer}
   `;
   document.head.appendChild(style);
 
@@ -66,12 +73,18 @@
   box.className = 'ai-box';
   box.innerHTML =
     '<div class="ai-head"><span class="ai-av">🤖</span>' +
-    '<div class="ai-ttl"><b>Hablullah AI</b><small>অনলাইন • প্রশ্ন করুন বা ছবি বানান</small></div>' +
+    '<div class="ai-ttl"><b>Hablullah AI</b><small>অনলাইন • প্রশ্ন করুন, ছবি দিন বা ছবি বানান</small></div>' +
     '<button class="ai-hb ai-clr" aria-label="চ্যাট মুছুন" title="নতুন চ্যাট">🗑</button>' +
     '<button class="ai-hb ai-x" aria-label="বন্ধ করুন">✕</button></div>' +
     '<div class="ai-msgs"></div>' +
     '<div class="ai-chips"></div>' +
-    '<div class="ai-row"><button class="ai-img" aria-label="ছবি বানান" title="ছবি বানান">🎨</button><input maxlength="1500" placeholder="প্রশ্ন লিখুন..."><button class="ai-send" aria-label="পাঠান">➤</button></div>';
+    '<div class="ai-prev"><img alt=""><span>ছবি যোগ হয়েছে, এবার প্রশ্ন লিখুন</span><button aria-label="ছবি বাদ দিন">✕</button></div>' +
+    '<div class="ai-row">' +
+    '<button class="ai-img" aria-label="ছবি বানান" title="ছবি বানান">🎨</button>' +
+    '<button class="ai-att" aria-label="ছবি আপলোড করুন" title="ছবি আপলোড করুন">📎</button>' +
+    '<input type="file" accept="image/*" style="display:none">' +
+    '<input type="text" maxlength="1500" placeholder="প্রশ্ন লিখুন...">' +
+    '<button class="ai-send" aria-label="পাঠান">➤</button></div>';
 
   var ov = document.createElement('div');
   ov.className = 'ai-ov';
@@ -82,12 +95,17 @@
 
   var msgs = box.querySelector('.ai-msgs');
   var chips = box.querySelector('.ai-chips');
-  var inp = box.querySelector('input');
+  var inp = box.querySelector('input[type=text]');
+  var fileInp = box.querySelector('input[type=file]');
   var sendBtn = box.querySelector('.ai-send');
   var imgBtn = box.querySelector('.ai-img');
+  var attBtn = box.querySelector('.ai-att');
+  var prev = box.querySelector('.ai-prev');
+  var prevImg = prev.querySelector('img');
   var busy = false;
   var greeted = false;
   var imgMode = false;
+  var pending = null; // আপলোড করা ছবি {mime, data, url}
   var hist = [];
 
   var QUICK = [
@@ -111,8 +129,65 @@
   }
   imgBtn.onclick = function () {
     if (busy) return;
+    clearPending();
     setImgMode(!imgMode);
     try { inp.focus(); } catch (e) {}
+  };
+
+  // ছবি আপলোড
+  function readImage(file) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var max = 1280, w = im.width, h = im.height;
+          var k = Math.min(1, max / Math.max(w, h));
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(w * k));
+          c.height = Math.max(1, Math.round(h * k));
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          var url = c.toDataURL('image/jpeg', 0.85);
+          res({ mime: 'image/jpeg', data: url.split(',')[1], url: url });
+        };
+        im.onerror = rej;
+        im.src = fr.result;
+      };
+      fr.onerror = rej;
+      fr.readAsDataURL(file);
+    });
+  }
+  function clearPending() {
+    pending = null;
+    prev.classList.remove('show');
+    prevImg.removeAttribute('src');
+    fileInp.value = '';
+  }
+  attBtn.onclick = function () {
+    if (busy) return;
+    fileInp.click();
+  };
+  fileInp.onchange = async function () {
+    var f = fileInp.files && fileInp.files[0];
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { alert('শুধু ছবি দিন।'); fileInp.value = ''; return; }
+    if (f.size > 20 * 1024 * 1024) { alert('ছবি অনেক বড়, ২০ MB-এর কম দিন।'); fileInp.value = ''; return; }
+    try {
+      pending = await readImage(f);
+      prevImg.src = pending.url;
+      prev.classList.add('show');
+      setImgMode(false);
+      inp.placeholder = 'ছবি নিয়ে প্রশ্ন লিখুন (না লিখলেও চলবে)...';
+      try { inp.focus(); } catch (e) {}
+    } catch (e) {
+      console.error(e);
+      alert('ছবিটা পড়া যায়নি, অন্য ছবি দিয়ে দেখুন।');
+      clearPending();
+    }
+  };
+  prev.querySelector('button').onclick = function () {
+    clearPending();
+    inp.placeholder = 'প্রশ্ন লিখুন...';
   };
 
   function nowTime() {
@@ -189,7 +264,7 @@
 
   function greet() {
     var g = add('', 'bot');
-    finish(g, 'আসসালামু আলাইকুম! 👋 আমি Hablullah AI।\nযেকোনো বিষয়ে প্রশ্ন করতে পারেন। নিচের 🎨 বাটনে চেপে ছবিও বানাতে পারেন।', false);
+    finish(g, 'আসসালামু আলাইকুম! 👋 আমি Hablullah AI।\nযেকোনো প্রশ্ন করুন। 📎 দিয়ে ছবি আপলোড করে তা নিয়ে প্রশ্ন করা যায়, আর 🎨 দিয়ে নতুন ছবি বানানো যায়।', false);
   }
 
   function toggle(show) {
@@ -214,6 +289,7 @@
     if (busy) return;
     msgs.textContent = '';
     hist = [];
+    clearPending();
     setImgMode(false);
     chips.style.display = 'flex';
     greet();
@@ -221,6 +297,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') toggle(false);
   });
+
   // ছবি চাওয়া হচ্ছে কি না নিজে থেকে চেনা
   function wantsImage(t) {
     var s = String(t).toLowerCase();
@@ -229,11 +306,13 @@
     var no = /(কীভাবে|কিভাবে|ব্যাখ্যা|কেন |মানে কী|কাকে বলে|what is|how to|explain)/;
     return what.test(s) && how.test(s) && !no.test(s);
   }
+
   // ছবি বানানো
   async function genImage(text) {
     busy = true;
     sendBtn.disabled = true;
     imgBtn.disabled = true;
+    attBtn.disabled = true;
     inp.value = '';
     chips.style.display = 'none';
     var mine = add('', 'me');
@@ -245,7 +324,7 @@
       var s = await sb.auth.getSession();
       var tok = s.data && s.data.session && s.data.session.access_token;
       if (!tok) throw new Error('no session');
-           var resp = await fetch(sb.supabaseUrl + '/functions/v1/ai-reply', {
+      var resp = await fetch(sb.supabaseUrl + '/functions/v1/ai-reply', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -285,18 +364,32 @@
     busy = false;
     sendBtn.disabled = false;
     imgBtn.disabled = false;
+    attBtn.disabled = false;
   }
 
   async function send() {
     var text = inp.value.trim();
-    if (!text || busy) return;
-    if (imgMode || wantsImage(text)) { return genImage(text); }
+    var photo = pending;
+    if ((!text && !photo) || busy) return;
+    if (!photo && (imgMode || wantsImage(text))) { return genImage(text); }
     busy = true;
     sendBtn.disabled = true;
+    attBtn.disabled = true;
     inp.value = '';
     chips.style.display = 'none';
+
     var mine = add('', 'me');
-    finish(mine, text, false);
+    finish(mine, text || '📎 ছবি', false);
+    if (photo) {
+      var up = document.createElement('img');
+      up.className = 'ai-up';
+      up.alt = 'আপলোড করা ছবি';
+      up.src = photo.url;
+      mine.t.insertBefore(up, mine.t.firstChild);
+    }
+    clearPending();
+    inp.placeholder = 'প্রশ্ন লিখুন...';
+
     var wait = add('', 'bot');
     wait.t.innerHTML = '<span class="ai-dots"><i></i><i></i><i></i></span>';
 
@@ -307,6 +400,8 @@
       var s = await sb.auth.getSession();
       var tok = s.data && s.data.session && s.data.session.access_token;
       if (!tok) throw new Error('no session');
+      var payload = { message: text, history: hist.slice(-8) };
+      if (photo) payload.image = { mime: photo.mime, data: photo.data };
       var resp = await fetch(sb.supabaseUrl + '/functions/v1/ai-reply', {
         method: 'POST',
         headers: {
@@ -314,7 +409,7 @@
           'Authorization': 'Bearer ' + tok,
           'apikey': sb.supabaseKey
         },
-        body: JSON.stringify({ message: text, history: hist.slice(-8) })
+        body: JSON.stringify(payload)
       });
       if (!resp.ok || !resp.body) throw new Error('http ' + resp.status);
       var reader = resp.body.getReader();
@@ -342,7 +437,7 @@
       }
       if (!full) throw new Error('empty');
       finish(wait, full, true);
-      hist.push({ r: 'user', t: text }, { r: 'model', t: full });
+      hist.push({ r: 'user', t: (photo ? '[ছবিসহ] ' : '') + (text || 'ছবিটা ব্যাখ্যা করো') }, { r: 'model', t: full });
     } catch (e) {
       console.error(e);
       if (full) finish(wait, full, true);
@@ -350,6 +445,7 @@
     }
     busy = false;
     sendBtn.disabled = false;
+    attBtn.disabled = false;
   }
 
   sendBtn.onclick = send;
