@@ -238,14 +238,14 @@
       var s = await sb.auth.getSession();
       var tok = s.data && s.data.session && s.data.session.access_token;
       if (!tok) throw new Error('no session');
-      var resp = await fetch(sb.supabaseUrl + '/functions/v1/smart-action', {
+           var resp = await fetch(sb.supabaseUrl + '/functions/v1/ai-reply', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer ' + tok,
           'apikey': sb.supabaseKey
         },
-        body: JSON.stringify({ prompt: text })
+        body: JSON.stringify({ mode: 'image', prompt: text })
       });
       var data = {};
       try { data = await resp.json(); } catch (e) {}
