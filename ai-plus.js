@@ -42,24 +42,25 @@
   .ai-chip{background:transparent;border:1px solid #4f7cff;color:inherit;border-radius:16px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit;transition:background .15s}
   .ai-chip:hover{background:rgba(79,124,255,.18)}
 
-  .ai-row{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line,#2a3b5c);align-items:center}
-  .ai-row input[type=text]{flex:1;min-width:0;padding:11px 15px;border-radius:22px;border:1px solid var(--line,#2a3b5c);background:transparent;color:inherit;font-size:16px;font-family:inherit;outline:none}
+  .ai-row{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line,#2a3b5c);align-items:center}
+  .ai-row input[type=text]{flex:1;min-width:0;padding:10px 14px;border-radius:22px;border:1px solid var(--line,#2a3b5c);background:transparent;color:inherit;font-size:16px;font-family:inherit;outline:none}
   .ai-row input[type=text]:focus{border-color:#4f7cff}
-  .ai-send{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;cursor:pointer;font-size:16px;flex-shrink:0}
+  .ai-send{width:40px;height:40px;border-radius:50%;border:0;background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;cursor:pointer;font-size:16px;flex-shrink:0}
   .ai-send:disabled{opacity:.5}
   .ai-t .ai-h{font-weight:700;font-size:16px;margin:12px 0 4px}
   .ai-t .ai-nu{padding-left:4px}
 
-  .ai-img,.ai-att{width:42px;height:42px;border-radius:50%;border:1px solid var(--line,#2a3b5c);background:transparent;color:inherit;cursor:pointer;font-size:18px;flex-shrink:0}
+  .ai-img,.ai-att,.ai-mic{width:38px;height:38px;border-radius:50%;border:1px solid var(--line,#2a3b5c);background:transparent;color:inherit;cursor:pointer;font-size:17px;flex-shrink:0;padding:0}
   .ai-img.on{background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;border-color:transparent}
-  .ai-img:disabled,.ai-att:disabled{opacity:.5}
+  .ai-mic.rec{background:#ef4444;color:#fff;border-color:transparent;animation:aiBlink 1s infinite}
+  .ai-img:disabled,.ai-att:disabled,.ai-mic:disabled{opacity:.5}
   .ai-pic{max-width:100%;border-radius:12px;display:block;margin:4px 0}
   .ai-up{max-width:220px;max-height:200px;border-radius:12px;display:block;margin:2px 0 6px}
 
   .ai-prev{display:none;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line,#2a3b5c)}
   .ai-prev.show{display:flex}
   .ai-prev img{width:54px;height:54px;object-fit:cover;border-radius:10px}
-  .ai-prev span{flex:1;font-size:13px;opacity:.85}
+  .ai-prev span{flex:1;font-size:13px;opacity:.85;word-break:break-word}
   .ai-prev button{background:rgba(127,127,127,.25);border:0;color:inherit;width:28px;height:28px;border-radius:50%;cursor:pointer}
   `;
   document.head.appendChild(style);
@@ -73,16 +74,17 @@
   box.className = 'ai-box';
   box.innerHTML =
     '<div class="ai-head"><span class="ai-av">🤖</span>' +
-    '<div class="ai-ttl"><b>Hablullah AI</b><small>অনলাইন • প্রশ্ন করুন, ছবি দিন বা ছবি বানান</small></div>' +
+    '<div class="ai-ttl"><b>Hablullah AI</b><small>অনলাইন • প্রশ্ন, ছবি, PDF বা ভয়েস</small></div>' +
     '<button class="ai-hb ai-clr" aria-label="চ্যাট মুছুন" title="নতুন চ্যাট">🗑</button>' +
     '<button class="ai-hb ai-x" aria-label="বন্ধ করুন">✕</button></div>' +
     '<div class="ai-msgs"></div>' +
     '<div class="ai-chips"></div>' +
-    '<div class="ai-prev"><img alt=""><span>ছবি যোগ হয়েছে, এবার প্রশ্ন লিখুন</span><button aria-label="ছবি বাদ দিন">✕</button></div>' +
+    '<div class="ai-prev"><img alt=""><span></span><button aria-label="বাদ দিন">✕</button></div>' +
     '<div class="ai-row">' +
-    '<button class="ai-img" aria-label="ছবি বানান" title="ছবি বানান">🎨</button>' +
-    '<button class="ai-att" aria-label="ছবি আপলোড করুন" title="ছবি আপলোড করুন">📎</button>' +
-    '<input type="file" accept="image/*" style="display:none">' +
+    '<button class="ai-img" aria-label="ছবি বানান" title="নতুন ছবি বানান">🎨</button>' +
+    '<button class="ai-att" aria-label="ছবি বা PDF দিন" title="ছবি বা PDF আপলোড">📎</button>' +
+    '<button class="ai-mic" aria-label="মাইকে বলুন" title="মাইকে বলুন">🎤</button>' +
+    '<input type="file" accept="image/*,application/pdf,.pdf,.txt,text/plain" style="display:none">' +
     '<input type="text" maxlength="1500" placeholder="প্রশ্ন লিখুন...">' +
     '<button class="ai-send" aria-label="পাঠান">➤</button></div>';
 
@@ -100,12 +102,14 @@
   var sendBtn = box.querySelector('.ai-send');
   var imgBtn = box.querySelector('.ai-img');
   var attBtn = box.querySelector('.ai-att');
+  var micBtn = box.querySelector('.ai-mic');
   var prev = box.querySelector('.ai-prev');
   var prevImg = prev.querySelector('img');
+  var prevLbl = prev.querySelector('span');
   var busy = false;
   var greeted = false;
   var imgMode = false;
-  var pending = null; // আপলোড করা ছবি {mime, data, url}
+  var pending = null; // {kind:'image'|'pdf'|'text', ...}
   var hist = [];
 
   var QUICK = [
@@ -134,7 +138,7 @@
     try { inp.focus(); } catch (e) {}
   };
 
-  // ছবি আপলোড
+  /* ===== ফাইল ও ছবি আপলোড ===== */
   function readImage(file) {
     return new Promise(function (res, rej) {
       var fr = new FileReader();
@@ -148,7 +152,7 @@
           c.height = Math.max(1, Math.round(h * k));
           c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
           var url = c.toDataURL('image/jpeg', 0.85);
-          res({ mime: 'image/jpeg', data: url.split(',')[1], url: url });
+          res({ kind: 'image', mime: 'image/jpeg', data: url.split(',')[1], url: url });
         };
         im.onerror = rej;
         im.src = fr.result;
@@ -157,12 +161,42 @@
       fr.readAsDataURL(file);
     });
   }
+  function readB64(file) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(String(fr.result).split(',')[1]); };
+      fr.onerror = rej;
+      fr.readAsDataURL(file);
+    });
+  }
+  function readText(file) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(String(fr.result)); };
+      fr.onerror = rej;
+      fr.readAsText(file);
+    });
+  }
+
+  function showPending() {
+    if (!pending) { prev.classList.remove('show'); return; }
+    if (pending.kind === 'image') {
+      prevImg.style.display = 'block';
+      prevImg.src = pending.url;
+      prevLbl.textContent = 'ছবি যোগ হয়েছে, এবার প্রশ্ন লিখুন';
+    } else {
+      prevImg.style.display = 'none';
+      prevLbl.textContent = '📄 ' + pending.name + ' যোগ হয়েছে, এবার প্রশ্ন লিখুন (না লিখলে সারাংশ দেবে)';
+    }
+    prev.classList.add('show');
+  }
   function clearPending() {
     pending = null;
     prev.classList.remove('show');
     prevImg.removeAttribute('src');
     fileInp.value = '';
   }
+
   attBtn.onclick = function () {
     if (busy) return;
     fileInp.click();
@@ -170,24 +204,79 @@
   fileInp.onchange = async function () {
     var f = fileInp.files && fileInp.files[0];
     if (!f) return;
-    if (!/^image\//.test(f.type)) { alert('শুধু ছবি দিন।'); fileInp.value = ''; return; }
-    if (f.size > 20 * 1024 * 1024) { alert('ছবি অনেক বড়, ২০ MB-এর কম দিন।'); fileInp.value = ''; return; }
+    var name = f.name || 'ফাইল';
+    var isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(name);
+    var isTxt = f.type === 'text/plain' || /\.txt$/i.test(name);
+    var isImg = /^image\//.test(f.type);
     try {
-      pending = await readImage(f);
-      prevImg.src = pending.url;
-      prev.classList.add('show');
+      if (isImg) {
+        if (f.size > 20 * 1024 * 1024) { alert('ছবি অনেক বড়, ২০ MB-এর কম দিন।'); fileInp.value = ''; return; }
+        pending = await readImage(f);
+      } else if (isPdf) {
+        if (f.size > 4 * 1024 * 1024) { alert('PDF ৪ MB-এর বেশি হলে পড়া যাবে না। ছোট PDF দিন।'); fileInp.value = ''; return; }
+        pending = { kind: 'pdf', mime: 'application/pdf', data: await readB64(f), name: name };
+      } else if (isTxt) {
+        var tx = await readText(f);
+        pending = { kind: 'text', text: tx.slice(0, 20000), name: name };
+      } else {
+        alert('শুধু ছবি, PDF বা .txt ফাইল দিন।');
+        fileInp.value = '';
+        return;
+      }
+      showPending();
       setImgMode(false);
-      inp.placeholder = 'ছবি নিয়ে প্রশ্ন লিখুন (না লিখলেও চলবে)...';
+      inp.placeholder = 'প্রশ্ন লিখুন (না লিখলেও চলবে)...';
       try { inp.focus(); } catch (e) {}
     } catch (e) {
       console.error(e);
-      alert('ছবিটা পড়া যায়নি, অন্য ছবি দিয়ে দেখুন।');
+      alert('ফাইলটা পড়া যায়নি, অন্য ফাইল দিয়ে দেখুন।');
       clearPending();
     }
   };
   prev.querySelector('button').onclick = function () {
     clearPending();
     inp.placeholder = 'প্রশ্ন লিখুন...';
+  };
+
+  /* ===== মাইকে বলা ===== */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null;
+  var recOn = false;
+  if (!SR) micBtn.style.display = 'none';
+
+  function stopMic() {
+    try { if (rec && recOn) rec.stop(); } catch (e) {}
+  }
+  micBtn.onclick = function () {
+    if (busy) return;
+    if (recOn) { stopMic(); return; }
+    rec = new SR();
+    rec.lang = 'bn-BD'; // ইংরেজি বলতে চাইলে 'en-US' লিখুন
+    rec.interimResults = true;
+    rec.continuous = false;
+    var base = inp.value ? inp.value + ' ' : '';
+    rec.onstart = function () {
+      recOn = true;
+      micBtn.classList.add('rec');
+      inp.placeholder = 'শুনছি... বলুন';
+    };
+    rec.onresult = function (e) {
+      var t = '';
+      for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      inp.value = base + t;
+    };
+    rec.onerror = function (e) {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        alert('মাইক্রোফোনের অনুমতি দিন (ব্রাউজারের ঠিকানা বারের পাশে)।');
+      }
+    };
+    rec.onend = function () {
+      recOn = false;
+      micBtn.classList.remove('rec');
+      inp.placeholder = imgMode ? 'কেমন ছবি চান লিখুন...' : 'প্রশ্ন লিখুন...';
+      try { inp.focus(); } catch (e) {}
+    };
+    try { rec.start(); } catch (e) {}
   };
 
   function nowTime() {
@@ -264,13 +353,14 @@
 
   function greet() {
     var g = add('', 'bot');
-    finish(g, 'আসসালামু আলাইকুম! 👋 আমি Hablullah AI।\nযেকোনো প্রশ্ন করুন। 📎 দিয়ে ছবি আপলোড করে তা নিয়ে প্রশ্ন করা যায়, আর 🎨 দিয়ে নতুন ছবি বানানো যায়।', false);
+    finish(g, 'আসসালামু আলাইকুম! 👋 আমি Hablullah AI।\nযেকোনো প্রশ্ন করুন। 📎 দিয়ে ছবি বা PDF দিন, 🎤 দিয়ে মুখে বলুন, আর 🎨 দিয়ে নতুন ছবি বানান।', false);
   }
 
   function toggle(show) {
     var on = show === undefined ? !box.classList.contains('show') : show;
     box.classList.toggle('show', on);
     ov.classList.toggle('show', on);
+    if (!on) stopMic();
     if (on && !greeted) { greeted = true; greet(); }
     if (on) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 250);
   }
@@ -307,12 +397,17 @@
     return what.test(s) && how.test(s) && !no.test(s);
   }
 
+  function lockAll(on) {
+    busy = on;
+    sendBtn.disabled = on;
+    imgBtn.disabled = on;
+    attBtn.disabled = on;
+    micBtn.disabled = on;
+  }
+
   // ছবি বানানো
   async function genImage(text) {
-    busy = true;
-    sendBtn.disabled = true;
-    imgBtn.disabled = true;
-    attBtn.disabled = true;
+    lockAll(true);
     inp.value = '';
     chips.style.display = 'none';
     var mine = add('', 'me');
@@ -361,30 +456,29 @@
     }
     msgs.scrollTop = msgs.scrollHeight;
     setImgMode(false);
-    busy = false;
-    sendBtn.disabled = false;
-    imgBtn.disabled = false;
-    attBtn.disabled = false;
+    lockAll(false);
   }
 
   async function send() {
     var text = inp.value.trim();
-    var photo = pending;
-    if ((!text && !photo) || busy) return;
-    if (!photo && (imgMode || wantsImage(text))) { return genImage(text); }
-    busy = true;
-    sendBtn.disabled = true;
-    attBtn.disabled = true;
+    var att = pending;
+    if ((!text && !att) || busy) return;
+    if (!att && (imgMode || wantsImage(text))) { return genImage(text); }
+    lockAll(true);
+    stopMic();
     inp.value = '';
     chips.style.display = 'none';
 
+    var shown = att && att.kind !== 'image'
+      ? '📄 ' + att.name + (text ? '\n' + text : '')
+      : (text || '📎 ছবি');
     var mine = add('', 'me');
-    finish(mine, text || '📎 ছবি', false);
-    if (photo) {
+    finish(mine, shown, false);
+    if (att && att.kind === 'image') {
       var up = document.createElement('img');
       up.className = 'ai-up';
       up.alt = 'আপলোড করা ছবি';
-      up.src = photo.url;
+      up.src = att.url;
       mine.t.insertBefore(up, mine.t.firstChild);
     }
     clearPending();
@@ -400,8 +494,17 @@
       var s = await sb.auth.getSession();
       var tok = s.data && s.data.session && s.data.session.access_token;
       if (!tok) throw new Error('no session');
+
       var payload = { message: text, history: hist.slice(-8) };
-      if (photo) payload.image = { mime: photo.mime, data: photo.data };
+      if (att && att.kind === 'image') {
+        payload.image = { mime: att.mime, data: att.data };
+      } else if (att && att.kind === 'pdf') {
+        payload.file = { mime: 'application/pdf', data: att.data };
+      } else if (att && att.kind === 'text') {
+        payload.message = 'ফাইলের লেখা (' + att.name + '):\n"""\n' + att.text + '\n"""\n\n' +
+          (text || 'এই লেখাটা পড়ে সংক্ষেপে সারাংশ লেখো।');
+      }
+
       var resp = await fetch(sb.supabaseUrl + '/functions/v1/ai-reply', {
         method: 'POST',
         headers: {
@@ -437,15 +540,14 @@
       }
       if (!full) throw new Error('empty');
       finish(wait, full, true);
-      hist.push({ r: 'user', t: (photo ? '[ছবিসহ] ' : '') + (text || 'ছবিটা ব্যাখ্যা করো') }, { r: 'model', t: full });
+      var tag = att ? (att.kind === 'image' ? '[ছবিসহ] ' : '[ফাইলসহ] ') : '';
+      hist.push({ r: 'user', t: tag + (text || '') }, { r: 'model', t: full });
     } catch (e) {
       console.error(e);
       if (full) finish(wait, full, true);
       else finish(wait, 'এখন উত্তর দিতে পারছি না, একটু পরে চেষ্টা করুন', false);
     }
-    busy = false;
-    sendBtn.disabled = false;
-    attBtn.disabled = false;
+    lockAll(false);
   }
 
   sendBtn.onclick = send;
