@@ -221,7 +221,14 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') toggle(false);
   });
-
+  // ছবি চাওয়া হচ্ছে কি না নিজে থেকে চেনা
+  function wantsImage(t) {
+    var s = String(t).toLowerCase();
+    var what = /(ছবি|লোগো|লগো|ইমেজ|পোস্টার|ওয়ালপেপার|কার্টুন|ব্যানার|চিত্র|logo|image|picture|photo|poster|wallpaper|cartoon|banner|sketch|drawing|illustration)/;
+    var how = /(বানা|বানি|তৈরি|তৈরী|আঁক|দাও|দেখাও|ডিজাইন|জেনারেট|generate|create|make|draw|design|bana|vano|vanou|banan|toiri|toyri|dekhao)/;
+    var no = /(কীভাবে|কিভাবে|ব্যাখ্যা|কেন |মানে কী|কাকে বলে|what is|how to|explain)/;
+    return what.test(s) && how.test(s) && !no.test(s);
+  }
   // ছবি বানানো
   async function genImage(text) {
     busy = true;
@@ -283,7 +290,7 @@
   async function send() {
     var text = inp.value.trim();
     if (!text || busy) return;
-    if (imgMode) { return genImage(text); }
+    if (imgMode || wantsImage(text)) { return genImage(text); }
     busy = true;
     sendBtn.disabled = true;
     inp.value = '';
