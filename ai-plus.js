@@ -31,7 +31,7 @@
   .ai-t .ai-li::before{content:"•";position:absolute;left:3px}
   .ai-t .ai-gap{height:6px}
   .ai-typing > div:last-child::after{content:"▌";margin-left:2px;animation:aiBlink 1s infinite}
-  .ai-meta{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:3px;font-size:11px;opacity:.65}
+  .ai-meta{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:3px;font-size:11px;opacity:.7;flex-wrap:wrap}
   .ai-cp{background:transparent;border:0;color:inherit;cursor:pointer;font-size:11px;padding:0;font-family:inherit;text-decoration:none}
   .ai-dots i{display:inline-block;width:7px;height:7px;margin:4px 2px;border-radius:50%;background:currentColor;opacity:.4;animation:aiBlink 1.2s infinite}
   .ai-dots i:nth-child(2){animation-delay:.2s}
@@ -328,6 +328,57 @@
     return { box: d, t: t, meta: meta };
   }
 
+  /* ===== জোরে পড়া ও ফাইল নামানো ===== */
+  function speak(text, btn) {
+    try {
+      if (!window.speechSynthesis) { alert('এই ব্রাউজারে পড়ে শোনানো যায় না।'); return; }
+      if (speechSynthesis.speaking) {
+        speechSynthesis.cancel();
+        btn.textContent = '🔊 শুনুন';
+        return;
+      }
+      var clean = String(text).replace(/[#*`_>]/g, '');
+      var u = new SpeechSynthesisUtterance(clean);
+      u.lang = 'bn-BD';
+      var vs = speechSynthesis.getVoices();
+      var v = vs.filter(function (x) { return /^bn/i.test(x.lang); })[0];
+      if (v) u.voice = v;
+      u.onend = function () { btn.textContent = '🔊 শুনুন'; };
+      u.onerror = function () { btn.textContent = '🔊 শুনুন'; };
+      btn.textContent = '⏹ থামান';
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function toDocHtml(text) {
+    return String(text).split('\n').map(function (l) {
+      var h = l.match(/^\s*#{1,4}\s+(.*)/);
+      var li = l.match(/^\s*[-*•]\s+(.*)/);
+      var s = escHtml(h ? h[1] : (li ? li[1] : l)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+      if (h) return '<h3>' + s + '</h3>';
+      if (li) return '<p>• ' + s + '</p>';
+      return s.trim() ? '<p>' + s + '</p>' : '';
+    }).join('');
+  }
+
+  function downloadDoc(text) {
+    var html = '<html><head><meta charset="utf-8"><title>Hablullah AI</title></head>' +
+      '<body style="font-family:Kalpurush,Nikosh,Arial,sans-serif;font-size:14pt;line-height:1.6">' +
+      toDocHtml(text) + '</body></html>';
+    var blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'hablullah-ai.doc';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
   function finish(m, text, canCopy) {
     m.t.classList.remove('ai-typing');
     fmt(m.t, text);
@@ -335,6 +386,18 @@
     var time = document.createElement('span');
     time.textContent = nowTime();
     if (canCopy) {
+      var sp = document.createElement('button');
+      sp.className = 'ai-cp';
+      sp.textContent = '🔊 শুনুন';
+      sp.onclick = function () { speak(text, sp); };
+      m.meta.appendChild(sp);
+
+      var dd = document.createElement('button');
+      dd.className = 'ai-cp';
+      dd.textContent = '⬇ নামান';
+      dd.onclick = function () { downloadDoc(text); };
+      m.meta.appendChild(dd);
+
       var cp = document.createElement('button');
       cp.className = 'ai-cp';
       cp.textContent = '📋 কপি';
@@ -360,7 +423,7 @@
     var on = show === undefined ? !box.classList.contains('show') : show;
     box.classList.toggle('show', on);
     ov.classList.toggle('show', on);
-    if (!on) stopMic();
+    if (!on) { stopMic(); try { speechSynthesis.cancel(); } catch (e) {} }
     if (on && !greeted) { greeted = true; greet(); }
     if (on) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 250);
   }
