@@ -14,6 +14,8 @@
 .pw svg{width:22px;height:22px}
 #resendBox{display:none;margin-top:12px}
 #resend:disabled{opacity:.7;cursor:not-allowed}
+#otpBox{display:none}
+#otpBox input{letter-spacing:10px;text-align:center;font-size:22px;font-weight:700}
 </style>
 </head>
 <body>
@@ -25,29 +27,39 @@
 </div></header>
 
 <div class="form-box">
-  <p style="font-size:14px;color:var(--muted);margin-bottom:12px">এটি <b>Hablullah Educational Hub</b>-এর নিজস্ব লগইন। এই সাইটের জন্য আলাদা একটা পাসওয়ার্ড দিন। Gmail, Facebook বা অন্য কোনো সাইটের পাসওয়ার্ড এখানে দেবেন না।</p>
-  <div id="nextNote" class="msg err" style="display:none;margin-bottom:12px">এই ফিচার ব্যবহার করতে আগে লগইন করুন। লগইনের পর আপনি আগের পেজেই ফিরে যাবেন।</div>
-  <p style="font-size:13px;color:var(--muted);margin-bottom:12px">✅ একবার লগইন করলেই AI সহকারী, চীনা বাদাম চ্যাটসহ সব ফিচার চালু হয়ে যাবে।</p>
-  <div class="tabs" style="margin-top:0">
-    <button id="tabLogin" class="active">লগইন</button>
-    <button id="tabReg">রেজিস্টার</button>
+  <div id="mainBox">
+    <p style="font-size:14px;color:var(--muted);margin-bottom:12px">এটি <b>Hablullah Educational Hub</b>-এর নিজস্ব লগইন। এই সাইটের জন্য আলাদা একটা পাসওয়ার্ড দিন। Gmail, Facebook বা অন্য কোনো সাইটের পাসওয়ার্ড এখানে দেবেন না।</p>
+    <div id="nextNote" class="msg err" style="display:none;margin-bottom:12px">এই ফিচার ব্যবহার করতে আগে লগইন করুন। লগইনের পর আপনি আগের পেজেই ফিরে যাবেন।</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px">✅ একবার লগইন করলেই AI সহকারী, চীনা বাদাম চ্যাটসহ সব ফিচার চালু হয়ে যাবে।</p>
+    <div class="tabs" style="margin-top:0">
+      <button id="tabLogin" class="active">লগইন</button>
+      <button id="tabReg">রেজিস্টার</button>
+    </div>
+
+    <h1 id="title">লগইন করুন</h1>
+    <input id="name" placeholder="আপনার নাম" style="display:none" autocomplete="name">
+    <input id="email" type="email" placeholder="ইমেইল" autocomplete="email">
+
+    <div class="pw">
+      <input id="pass" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" autocomplete="current-password">
+      <button type="button" id="eye" aria-label="পাসওয়ার্ড দেখান" title="পাসওয়ার্ড দেখান বা লুকান"></button>
+    </div>
+
+    <button class="btn" id="go" style="width:100%">লগইন</button>
+    <p style="margin-top:12px;font-size:14px"><a href="#" id="forgot" style="color:var(--accent2)">পাসওয়ার্ড ভুলে গেছেন?</a></p>
+    <div id="status"></div>
   </div>
 
-  <h1 id="title">লগইন করুন</h1>
-  <input id="name" placeholder="আপনার নাম" style="display:none" autocomplete="name">
-  <input id="email" type="email" placeholder="ইমেইল" autocomplete="email">
-
-  <div class="pw">
-    <input id="pass" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" autocomplete="current-password">
-    <button type="button" id="eye" aria-label="পাসওয়ার্ড দেখান" title="পাসওয়ার্ড দেখান বা লুকান"></button>
-  </div>
-
-  <button class="btn" id="go" style="width:100%">লগইন</button>
-  <p style="margin-top:12px;font-size:14px"><a href="#" id="forgot" style="color:var(--accent2)">পাসওয়ার্ড ভুলে গেছেন?</a></p>
-  <div id="status"></div>
-
-  <div id="resendBox">
-    <button class="btn ghost" id="resend" style="width:100%" disabled>আবার লিংক পাঠান</button>
+  <div id="otpBox">
+    <h1>ইমেইল ভেরিফাই করুন</h1>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:14px">আমরা <b id="otpEmail"></b>-এ একটা ৬-সংখ্যার কোড পাঠিয়েছি। নিচে সেই কোডটি লিখুন।</p>
+    <input id="otpCode" type="text" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code">
+    <button class="btn" id="otpGo" style="width:100%;margin-top:10px">ভেরিফাই করুন</button>
+    <div id="otpStatus"></div>
+    <div id="resendBox">
+      <button class="btn ghost" id="resend" style="width:100%" disabled>আবার কোড পাঠান</button>
+    </div>
+    <p style="margin-top:12px;font-size:14px"><a href="#" id="backToForm" style="color:var(--muted)">← ফিরে যান</a></p>
   </div>
 </div>
 
@@ -65,6 +77,7 @@ let mode = 'login';
 let pendingEmail = '';
 
 function say(t, ok) { $('status').innerHTML = `<div class="msg ${ok ? 'okk' : 'err'}">${t}</div>`; }
+function sayOtp(t, ok) { $('otpStatus').innerHTML = `<div class="msg ${ok ? 'okk' : 'err'}">${t}</div>`; }
 
 /* ===== চোখের আইকন ===== */
 const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -101,25 +114,55 @@ function resumeCd(key, onTick, onDone) {
   return false;
 }
 
-/* ===== কনফার্মেশন লিংক আবার পাঠানো ===== */
-const resendTick = left => { const b = $('resend'); b.disabled = true; b.textContent = `আবার লিংক পাঠান (${bn(left)} সেকেন্ড)`; };
-const resendDone = () => { const b = $('resend'); b.disabled = false; b.textContent = 'আবার লিংক পাঠান'; };
-function showResend(email, startNow) {
+/* ===== OTP কোড বক্স দেখানো/লুকানো ===== */
+function showOtpBox(email) {
   pendingEmail = email;
   try { sessionStorage.setItem('pendingEmail', email); } catch (e) {}
-  $('resendBox').style.display = 'block';
+  $('mainBox').style.display = 'none';
+  $('otpBox').style.display = 'block';
+  $('otpEmail').textContent = email;
+  $('otpCode').value = '';
+  sayOtp('');
+  try { $('otpCode').focus(); } catch (e) {}
+}
+function hideOtpBox() {
+  $('mainBox').style.display = 'block';
+  $('otpBox').style.display = 'none';
+}
+$('backToForm').onclick = e => { e.preventDefault(); hideOtpBox(); };
+
+/* ===== কোড আবার পাঠানো ===== */
+const resendTick = left => { const b = $('resend'); b.disabled = true; b.textContent = `আবার কোড পাঠান (${bn(left)} সেকেন্ড)`; };
+const resendDone = () => { const b = $('resend'); b.disabled = false; b.textContent = 'আবার কোড পাঠান'; };
+function startResendCd(startNow) {
   if (startNow) startCd('resend', 60, resendTick, resendDone);
   else if (!resumeCd('resend', resendTick, resendDone)) resendDone();
 }
 $('resend').onclick = async () => {
-  const email = pendingEmail || $('email').value.trim();
-  if (!email) return say('উপরের ঘরে ইমেইল লিখুন।');
+  const email = pendingEmail;
+  if (!email) return sayOtp('উপরের ঘরে ইমেইল লিখুন।');
   $('resend').disabled = true;
-  const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: home } });
-  if (error) { say(nice(error.message)); resendDone(); return; }
-  say('কনফার্মেশন লিংক আবার পাঠানো হয়েছে।', true);
+  const { error } = await sb.auth.resend({ type: 'signup', email });
+  if (error) { sayOtp(nice(error.message)); resendDone(); return; }
+  sayOtp('নতুন কোড পাঠানো হয়েছে।', true);
   startCd('resend', 60, resendTick, resendDone);
 };
+
+/* ===== কোড ভেরিফাই ===== */
+$('otpGo').onclick = async () => {
+  const email = pendingEmail;
+  const code = $('otpCode').value.trim();
+  if (!code || code.length < 6) return sayOtp('৬-সংখ্যার কোডটি সম্পূর্ণ লিখুন।');
+  $('otpGo').disabled = true;
+  $('otpGo').textContent = 'যাচাই করা হচ্ছে...';
+  const { error } = await sb.auth.verifyOtp({ email, token: code, type: 'signup' });
+  $('otpGo').disabled = false;
+  $('otpGo').textContent = 'ভেরিফাই করুন';
+  if (error) { sayOtp(nice(error.message)); return; }
+  location.href = nextUrl;
+};
+$('otpCode').addEventListener('input', () => { $('otpCode').value = $('otpCode').value.replace(/\D/g, '').slice(0, 6); });
+$('otpCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('otpGo').click(); });
 
 /* ===== ট্যাব ===== */
 function setMode(m) {
@@ -137,9 +180,10 @@ $('tabReg').onclick = () => setMode('reg');
 
 function nice(msg) {
   if (/Invalid login/i.test(msg)) return 'ইমেইল বা পাসওয়ার্ড ভুল।';
-  if (/Email not confirmed/i.test(msg)) return 'আগে ইমেইলে পাঠানো কনফার্মেশন লিংকে চাপ দিন।';
+  if (/Email not confirmed/i.test(msg)) return 'আগে ইমেইলে পাঠানো কোড দিয়ে ভেরিফাই করুন।';
   if (/already registered/i.test(msg)) return 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে।';
   if (/rate limit|security purposes|too many/i.test(msg)) return 'অনেকবার চেষ্টা হয়েছে, কিছুক্ষণ পরে আবার চেষ্টা করুন।';
+  if (/invalid.*otp|token.*invalid|expired/i.test(msg)) return 'কোডটি ভুল বা মেয়াদ শেষ হয়ে গেছে। আবার কোড চান।';
   return msg;
 }
 
@@ -157,14 +201,14 @@ $('go').onclick = async () => {
     $('go').textContent = goText;
     if (error) {
       say(nice(error.message));
-      if (/Email not confirmed/i.test(error.message)) showResend(email, false);
+      if (/Email not confirmed/i.test(error.message)) { showOtpBox(email); startResendCd(true); }
       return;
     }
     location.href = nextUrl;
   } else {
     const { data, error } = await sb.auth.signUp({
       email, password: pass,
-      options: { data: { full_name: $('name').value.trim() }, emailRedirectTo: home }
+      options: { data: { full_name: $('name').value.trim() } }
     });
     $('go').disabled = false;
     $('go').textContent = goText;
@@ -173,8 +217,8 @@ $('go').onclick = async () => {
     if (data.user && data.user.identities && data.user.identities.length === 0) {
       return say('এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন করুন।');
     }
-    say('রেজিস্টার হয়েছে! ইমেইলে একটা কনফার্মেশন লিংক গেছে, সেটাতে চাপ দিন, তারপর লগইন করুন।', true);
-    showResend(email, true);
+    showOtpBox(email);
+    startResendCd(true);
   }
 };
 
@@ -197,7 +241,7 @@ $('forgot').onclick = async e => {
 
 /* ===== পেজ খোলার সময় ===== */
 try { pendingEmail = sessionStorage.getItem('pendingEmail') || ''; } catch (e) {}
-if (resumeCd('resend', resendTick, resendDone)) $('resendBox').style.display = 'block';
+if (resumeCd('resend', resendTick, resendDone) && pendingEmail) showOtpBox(pendingEmail);
 resumeCd('forgot', forgotTick, forgotDone);
 sb.auth.getSession().then(({ data }) => { if (data.session) location.href = nextUrl; });
 </script>
