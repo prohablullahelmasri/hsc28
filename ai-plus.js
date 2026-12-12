@@ -284,7 +284,43 @@
     catch (e) { return ''; }
   }
 
-  function inline(row, line) {
+ function inline(row, line) {
+  var re = /https?:\/\/[^\s<>]+/g;
+  var last = 0;
+  var match;
+
+  while ((match = re.exec(line)) !== null) {
+    if (match.index > last) {
+      row.appendChild(
+        document.createTextNode(line.slice(last, match.index))
+      );
+    }
+
+    var raw = match[0];
+    var url = raw.replace(/[.,;:!?]+$/, '');
+    var tail = raw.slice(url.length);
+
+    var a = document.createElement('a');
+    a.href = url;
+    a.textContent = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+
+    row.appendChild(a);
+
+    if (tail) {
+      row.appendChild(document.createTextNode(tail));
+    }
+
+    last = match.index + raw.length;
+  }
+
+  if (last < line.length) {
+    row.appendChild(
+      document.createTextNode(line.slice(last))
+    );
+  }
+} {
     line.split(/(\*\*[^*]+\*\*)/).forEach(function (part) {
       if (/^\*\*[^*]+\*\*$/.test(part)) {
         var b = document.createElement('strong');
@@ -558,7 +594,14 @@
       var tok = s.data && s.data.session && s.data.session.access_token;
       if (!tok) throw new Error('no session');
 
-      var payload = { message: text, history: hist.slice(-8) };
+var searchIntent =
+  /(আজকের|আজকে|এখনকার|সর্বশেষ|সাম্প্রতিক|বর্তমান|লাইভ|খবর|নিউজ|দাম কত|আবহাওয়া|আবহাওয়া|ফলাফল|স্কোর|today|latest|current|recent|live|news|price|weather|forecast|score|result|right now|this week)/i.test(text);
+
+var payload = {
+  message: text,
+  history: hist.slice(-8),
+  search: searchIntent
+};
       if (att && att.kind === 'image') {
         payload.image = { mime: att.mime, data: att.data };
       } else if (att && att.kind === 'pdf') {
