@@ -16,6 +16,8 @@
 #resend:disabled{opacity:.7;cursor:not-allowed}
 #otpBox{display:none}
 #otpBox input{letter-spacing:10px;text-align:center;font-size:22px;font-weight:700}
+#resetBox{display:none}
+#resetCode{letter-spacing:10px;text-align:center;font-size:22px;font-weight:700}
 </style>
 </head>
 <body>
@@ -60,6 +62,22 @@
       <button class="btn ghost" id="resend" style="width:100%" disabled>আবার কোড পাঠান</button>
     </div>
     <p style="margin-top:12px;font-size:14px"><a href="#" id="backToForm" style="color:var(--muted)">← ফিরে যান</a></p>
+  </div>
+
+  <div id="resetBox">
+    <h1>পাসওয়ার্ড রিসেট</h1>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:14px">আমরা <b id="resetEmail"></b>-এ একটা ৬-সংখ্যার কোড পাঠিয়েছি। কোড ও নতুন পাসওয়ার্ড দিন।</p>
+    <input id="resetCode" type="text" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code">
+    <div class="pw" style="margin-top:10px">
+      <input id="newPass" type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" autocomplete="new-password">
+      <button type="button" id="eye2" aria-label="পাসওয়ার্ড দেখান" title="পাসওয়ার্ড দেখান বা লুকান"></button>
+    </div>
+    <button class="btn" id="resetGo" style="width:100%;margin-top:6px">পাসওয়ার্ড বদলান</button>
+    <div id="resetStatus"></div>
+    <div id="resendResetBox" style="margin-top:12px">
+      <button class="btn ghost" id="resendReset" style="width:100%" disabled>আবার কোড পাঠান</button>
+    </div>
+    <p style="margin-top:12px;font-size:14px"><a href="#" id="backToForm2" style="color:var(--muted)">← ফিরে যান</a></p>
   </div>
 </div>
 
@@ -222,27 +240,90 @@ $('go').onclick = async () => {
   }
 };
 
-/* ===== পাসওয়ার্ড রিসেট (৬০ সেকেন্ডের কাউন্টডাউনসহ) ===== */
-let forgotBusy = false;
-const forgotTick = left => { forgotBusy = true; const f = $('forgot'); f.textContent = `আবার পাঠান (${bn(left)} সেকেন্ড)`; f.style.opacity = '.6'; f.style.pointerEvents = 'none'; };
-const forgotDone = () => { forgotBusy = false; const f = $('forgot'); f.textContent = 'পাসওয়ার্ড ভুলে গেছেন?'; f.style.opacity = '1'; f.style.pointerEvents = 'auto'; };
+/* ===== পাসওয়ার্ড রিসেট (কোড দিয়ে, লিংক দিয়ে নয়) ===== */
+let resetEmail = '';
+function sayReset(t, ok) { $('resetStatus').innerHTML = `<div class="msg ${ok ? 'okk' : 'err'}">${t}</div>`; }
+
+function showResetBox(email) {
+  resetEmail = email;
+  try { sessionStorage.setItem('resetEmail', email); } catch (e) {}
+  $('mainBox').style.display = 'none';
+  $('resetBox').style.display = 'block';
+  $('resetEmail').textContent = email;
+  $('resetCode').value = '';
+  $('newPass').value = '';
+  sayReset('');
+  try { $('resetCode').focus(); } catch (e) {}
+}
+function hideResetBox() {
+  $('mainBox').style.display = 'block';
+  $('resetBox').style.display = 'none';
+}
+$('backToForm2').onclick = e => { e.preventDefault(); hideResetBox(); };
+
+const EYE2 = EYE, EYE_OFF2 = EYE_OFF;
+function setEye2(show) {
+  $('newPass').type = show ? 'text' : 'password';
+  $('eye2').innerHTML = show ? EYE_OFF2 : EYE2;
+}
+$('eye2').onclick = () => { setEye2($('newPass').type === 'password'); $('newPass').focus(); };
+setEye2(false);
+
+const resendResetTick = left => { const b = $('resendReset'); b.disabled = true; b.textContent = `আবার কোড পাঠান (${bn(left)} সেকেন্ড)`; };
+const resendResetDone = () => { const b = $('resendReset'); b.disabled = false; b.textContent = 'আবার কোড পাঠান'; };
+
 $('forgot').onclick = async e => {
   e.preventDefault();
-  if (forgotBusy) return;
   const email = $('email').value.trim();
   if (!email) return say('উপরের ঘরে আগে আপনার ইমেইল লিখুন।');
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: home });
+  $('forgot').style.pointerEvents = 'none';
+  const { error } = await sb.auth.resetPasswordForEmail(email);
+  $('forgot').style.pointerEvents = 'auto';
   if (error) return say(nice(error.message));
-  say('পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে।', true);
-  startCd('forgot', 60, forgotTick, forgotDone);
+  showResetBox(email);
+  startCd('resendReset', 60, resendResetTick, resendResetDone);
 };
+
+$('resendReset').onclick = async () => {
+  const email = resetEmail;
+  if (!email) return sayReset('উপরের ঘরে ইমেইল লিখুন।');
+  $('resendReset').disabled = true;
+  const { error } = await sb.auth.resetPasswordForEmail(email);
+  if (error) { sayReset(nice(error.message)); resendResetDone(); return; }
+  sayReset('নতুন কোড পাঠানো হয়েছে।', true);
+  startCd('resendReset', 60, resendResetTick, resendResetDone);
+};
+
+$('resetGo').onclick = async () => {
+  const email = resetEmail;
+  const code = $('resetCode').value.trim();
+  const newPass = $('newPass').value;
+  if (!code || code.length < 6) return sayReset('৬-সংখ্যার কোডটি সম্পূর্ণ লিখুন।');
+  if (!newPass || newPass.length < 6) return sayReset('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+  $('resetGo').disabled = true;
+  $('resetGo').textContent = 'যাচাই করা হচ্ছে...';
+  const { error: vErr } = await sb.auth.verifyOtp({ email, token: code, type: 'recovery' });
+  if (vErr) {
+    $('resetGo').disabled = false;
+    $('resetGo').textContent = 'পাসওয়ার্ড বদলান';
+    return sayReset(nice(vErr.message));
+  }
+  const { error: uErr } = await sb.auth.updateUser({ password: newPass });
+  $('resetGo').disabled = false;
+  $('resetGo').textContent = 'পাসওয়ার্ড বদলান';
+  if (uErr) return sayReset(nice(uErr.message));
+  location.href = nextUrl;
+};
+$('resetCode').addEventListener('input', () => { $('resetCode').value = $('resetCode').value.replace(/\D/g, '').slice(0, 6); });
+[ 'resetCode', 'newPass' ].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('resetGo').click(); }));
 
 [ 'email', 'pass' ].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); }));
 
 /* ===== পেজ খোলার সময় ===== */
 try { pendingEmail = sessionStorage.getItem('pendingEmail') || ''; } catch (e) {}
 if (resumeCd('resend', resendTick, resendDone) && pendingEmail) showOtpBox(pendingEmail);
-resumeCd('forgot', forgotTick, forgotDone);
+try { resetEmail = sessionStorage.getItem('resetEmail') || ''; } catch (e) {}
+if (resumeCd('resendReset', resendResetTick, resendResetDone) && resetEmail) showResetBox(resetEmail);
 sb.auth.getSession().then(({ data }) => { if (data.session) location.href = nextUrl; });
 </script>
 </body>
