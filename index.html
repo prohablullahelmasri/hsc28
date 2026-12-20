@@ -58,6 +58,9 @@ body::before{content:"";position:fixed;top:-20%;left:50%;transform:translateX(-5
 #otpCode:focus,#resetCode:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px rgba(18,194,255,.15)}
 .otp-sub{text-align:center;font-size:13.5px;color:var(--muted);margin-bottom:16px}
 .otp-sub b{color:var(--text)}
+.timer-note{text-align:center;font-size:14px;color:var(--accent2);margin:-4px 0 14px;display:flex;align-items:center;justify-content:center;gap:6px}
+.timer-note b{font-variant-numeric:tabular-nums;font-size:16px;min-width:22px;display:inline-block;text-align:center}
+.timer-note.done{color:var(--muted)}
 .back-link{display:block;text-align:center;margin-top:14px;font-size:13.5px;color:var(--muted);text-decoration:none}
 .back-link:hover{color:var(--accent2)}
 
@@ -122,6 +125,7 @@ body::before{content:"";position:fixed;top:-20%;left:50%;transform:translateX(-5
     <h1 style="justify-content:center">ইমেইল ভেরিফাই করুন</h1>
     <p class="otp-sub">আমরা <b id="otpEmail"></b>-এ একটা ৬-সংখ্যার কোড পাঠিয়েছি। নিচে সেই কোডটি লিখুন।</p>
     <div class="otp-wrap"><input id="otpCode" type="text" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code"></div>
+    <div class="timer-note" id="otpTimerNote">⏳ কোড আসতে সময় লাগতে পারে: <b id="otpTimerNum">50</b> সেকেন্ড</div>
     <button class="btn main" id="otpGo">ভেরিফাই করুন</button>
     <div id="otpStatus"></div>
     <div id="resendBox">
@@ -135,6 +139,7 @@ body::before{content:"";position:fixed;top:-20%;left:50%;transform:translateX(-5
     <h1 style="justify-content:center">পাসওয়ার্ড রিসেট</h1>
     <p class="otp-sub">আমরা <b id="resetEmail"></b>-এ একটা ৬-সংখ্যার কোড পাঠিয়েছি। কোড ও নতুন পাসওয়ার্ড দিন।</p>
     <div class="otp-wrap"><input id="resetCode" type="text" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code"></div>
+    <div class="timer-note" id="resetTimerNote">⏳ কোড আসতে সময় লাগতে পারে: <b id="resetTimerNum">50</b> সেকেন্ড</div>
     <div class="pw">
       <span class="ic">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -204,6 +209,21 @@ function resumeCd(key, onTick, onDone) {
 }
 
 /* ===== OTP কোড বক্স দেখানো/লুকানো ===== */
+const arriveTick = (noteId, numId) => left => {
+  $(numId).textContent = bn(left);
+  $(noteId).classList.remove('done');
+};
+const arriveDone = (noteId, textDone) => () => {
+  $(noteId).textContent = textDone;
+  $(noteId).classList.add('done');
+};
+function startArriveTimer(key, noteId, numId, doneText) {
+  startCd(key, 50, arriveTick(noteId, numId), arriveDone(noteId, doneText));
+}
+function resumeArriveTimer(key, noteId, numId, doneText) {
+  if (!resumeCd(key, arriveTick(noteId, numId), arriveDone(noteId, doneText))) arriveDone(noteId, doneText)();
+}
+
 function showOtpBox(email) {
   pendingEmail = email;
   try { sessionStorage.setItem('pendingEmail', email); } catch (e) {}
@@ -213,6 +233,7 @@ function showOtpBox(email) {
   $('otpEmail').textContent = email;
   $('otpCode').value = '';
   sayOtp('');
+  startArriveTimer('otpArrive', 'otpTimerNote', 'otpTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
   try { $('otpCode').focus(); } catch (e) {}
 }
 function hideOtpBox() {
@@ -237,6 +258,7 @@ $('resend').onclick = async () => {
   if (error) { sayOtp(nice(error.message)); resendDone(); return; }
   sayOtp('নতুন কোড পাঠানো হয়েছে।', true);
   startCd('resend', 60, resendTick, resendDone);
+  startArriveTimer('otpArrive', 'otpTimerNote', 'otpTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
 };
 
 /* ===== কোড ভেরিফাই ===== */
@@ -327,6 +349,7 @@ function showResetBox(email) {
   $('resetCode').value = '';
   $('newPass').value = '';
   sayReset('');
+  startArriveTimer('resetArrive', 'resetTimerNote', 'resetTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
   try { $('resetCode').focus(); } catch (e) {}
 }
 function hideResetBox() {
@@ -367,6 +390,7 @@ $('resendReset').onclick = async () => {
   if (error) { sayReset(nice(error.message)); resendResetDone(); return; }
   sayReset('নতুন কোড পাঠানো হয়েছে।', true);
   startCd('resendReset', 60, resendResetTick, resendResetDone);
+  startArriveTimer('resetArrive', 'resetTimerNote', 'resetTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
 };
 
 $('resetGo').onclick = async () => {
@@ -396,9 +420,19 @@ $('resetCode').addEventListener('input', () => { $('resetCode').value = $('reset
 
 /* ===== পেজ খোলার সময় ===== */
 try { pendingEmail = sessionStorage.getItem('pendingEmail') || ''; } catch (e) {}
-if (resumeCd('resend', resendTick, resendDone) && pendingEmail) showOtpBox(pendingEmail);
+if (resumeCd('resend', resendTick, resendDone) && pendingEmail) {
+  $('mainBox').style.display = 'none';
+  $('otpBox').style.display = 'block';
+  $('otpEmail').textContent = pendingEmail;
+  resumeArriveTimer('otpArrive', 'otpTimerNote', 'otpTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
+}
 try { resetEmail = sessionStorage.getItem('resetEmail') || ''; } catch (e) {}
-if (resumeCd('resendReset', resendResetTick, resendResetDone) && resetEmail) showResetBox(resetEmail);
+if (resumeCd('resendReset', resendResetTick, resendResetDone) && resetEmail) {
+  $('mainBox').style.display = 'none';
+  $('resetBox').style.display = 'block';
+  $('resetEmail').textContent = resetEmail;
+  resumeArriveTimer('resetArrive', 'resetTimerNote', 'resetTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
+}
 sb.auth.getSession().then(({ data }) => { if (data.session) location.href = nextUrl; });
 </script>
 </body>
