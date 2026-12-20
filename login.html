@@ -108,7 +108,7 @@ function setEye(show) {
 $('eye').onclick = () => { setEye($('pass').type === 'password'); $('pass').focus(); };
 setEye(false);
 
-/* ===== কাউন্টডাউন (৬০ থেকে ১ পর্যন্ত, রিফ্রেশেও চলতে থাকে) ===== */
+/* ===== কাউন্টডাউন ===== */
 const timers = {};
 function runCd(key, end, onTick, onDone) {
   clearInterval(timers[key]);
@@ -132,7 +132,7 @@ function resumeCd(key, onTick, onDone) {
   return false;
 }
 
-/* ===== OTP কোড বক্স দেখানো/লুকানো ===== */
+/* ===== OTP কোড বক্স ===== */
 function showOtpBox(email) {
   pendingEmail = email;
   try { sessionStorage.setItem('pendingEmail', email); } catch (e) {}
@@ -149,7 +149,6 @@ function hideOtpBox() {
 }
 $('backToForm').onclick = e => { e.preventDefault(); hideOtpBox(); };
 
-/* ===== কোড আবার পাঠানো ===== */
 const resendTick = left => { const b = $('resend'); b.disabled = true; b.textContent = `আবার কোড পাঠান (${bn(left)} সেকেন্ড)`; };
 const resendDone = () => { const b = $('resend'); b.disabled = false; b.textContent = 'আবার কোড পাঠান'; };
 function startResendCd(startNow) {
@@ -166,7 +165,6 @@ $('resend').onclick = async () => {
   startCd('resend', 60, resendTick, resendDone);
 };
 
-/* ===== কোড ভেরিফাই ===== */
 $('otpGo').onclick = async () => {
   const email = pendingEmail;
   const code = $('otpCode').value.trim();
@@ -240,7 +238,7 @@ $('go').onclick = async () => {
   }
 };
 
-/* ===== পাসওয়ার্ড রিসেট (কোড দিয়ে, লিংক দিয়ে নয়) ===== */
+/* ===== পাসওয়ার্ড রিসেট ===== */
 let resetEmail = '';
 function sayReset(t, ok) { $('resetStatus').innerHTML = `<div class="msg ${ok ? 'okk' : 'err'}">${t}</div>`; }
 
