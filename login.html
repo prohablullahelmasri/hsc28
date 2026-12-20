@@ -7,17 +7,67 @@
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-.pw{position:relative;margin:6px 0 10px}
-.pw input{margin:0;padding-right:50px}
-.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent;border:0;cursor:pointer;color:var(--muted);padding:6px 8px;border-radius:8px;line-height:0}
-.pw button:hover{color:var(--accent2);background:rgba(43,140,255,.12)}
-.pw svg{width:22px;height:22px}
-#resendBox{display:none;margin-top:12px}
+body{position:relative;overflow-x:hidden}
+body::before{content:"";position:fixed;top:-20%;left:50%;transform:translateX(-50%);width:900px;height:900px;background:radial-gradient(circle,rgba(43,140,255,.18),transparent 65%);pointer-events:none;z-index:0}
+.site-header{position:sticky;top:0;z-index:50}
+
+.form-wrap{position:relative;z-index:1;max-width:460px;margin:48px auto;padding:0 16px}
+.form-box{max-width:none;margin:0;padding:30px 26px 26px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(14,34,68,.9),rgba(11,26,51,.96));box-shadow:0 20px 60px -20px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.02) inset;animation:riseIn .5s ease}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+.form-icon{width:58px;height:58px;border-radius:16px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 24px -6px rgba(43,140,255,.55)}
+
+.intro-note{font-size:13.5px;color:var(--muted);background:rgba(43,140,255,.08);border:1px solid rgba(43,140,255,.2);border-radius:12px;padding:12px 14px;margin-bottom:14px;line-height:1.55}
+.intro-note b{color:var(--text)}
+.feature-note{font-size:13px;color:var(--accent2);display:flex;align-items:center;gap:6px;margin-bottom:16px}
+
+.tabs.seg{display:flex;gap:0;margin:0 0 18px;background:#071428;border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs.seg button{flex:1;background:transparent;border:0;border-radius:9px;padding:9px 0;font-weight:600;font-size:14.5px;color:var(--muted);transition:.2s}
+.tabs.seg button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 14px -4px rgba(43,140,255,.6)}
+
+.form-box h1{font-size:21px;margin:2px 0 14px;display:flex;align-items:center;gap:8px}
+
+.field{position:relative;margin:0 0 12px}
+.field input{margin:0;padding:12px 14px;border-radius:12px;transition:.2s;background:#071428}
+.field input:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px rgba(18,194,255,.15)}
+.field .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);opacity:.8;pointer-events:none}
+.field input.has-ic{padding-left:40px}
+
+.pw{position:relative;margin:0 0 12px}
+.pw input{margin:0;padding-right:46px;padding-left:40px;border-radius:12px}
+.pw .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);opacity:.8}
+.pw button{position:absolute;right:5px;top:50%;transform:translateY(-50%);background:transparent;border:0;cursor:pointer;color:var(--muted);padding:7px;border-radius:9px;line-height:0;transition:.2s}
+.pw button:hover{color:var(--accent2);background:rgba(43,140,255,.14)}
+.pw svg{width:20px;height:20px}
+
+.btn.main{width:100%;padding:12px 0;font-size:15.5px;border-radius:12px;box-shadow:0 10px 24px -8px rgba(43,140,255,.55);transition:.15s}
+.btn.main:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.main:disabled{opacity:.65;cursor:not-allowed;transform:none}
+.btn.ghost.wide{width:100%;border-radius:12px;padding:10px 0}
+
+.link-row{display:flex;justify-content:flex-end;margin-top:4px}
+.link-row a{font-size:13.5px;color:var(--accent2);text-decoration:none}
+.link-row a:hover{text-decoration:underline}
+
+#resendBox{display:none;margin-top:14px}
 #resend:disabled{opacity:.7;cursor:not-allowed}
-#otpBox{display:none}
-#otpBox input{letter-spacing:10px;text-align:center;font-size:22px;font-weight:700}
-#resetBox{display:none}
-#resetCode{letter-spacing:10px;text-align:center;font-size:22px;font-weight:700}
+
+#otpBox,#resetBox{display:none}
+.otp-wrap{display:flex;justify-content:center;margin:4px 0 14px}
+#otpCode,#resetCode{letter-spacing:12px;text-align:center;font-size:26px;font-weight:700;max-width:260px;border-radius:14px;padding:14px 10px 14px 22px;background:#071428;border:1px solid var(--line)}
+#otpCode:focus,#resetCode:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px rgba(18,194,255,.15)}
+.otp-sub{text-align:center;font-size:13.5px;color:var(--muted);margin-bottom:16px}
+.otp-sub b{color:var(--text)}
+.timer-note{text-align:center;font-size:14px;color:var(--accent2);margin:-4px 0 14px;display:flex;align-items:center;justify-content:center;gap:6px}
+.timer-note b{font-variant-numeric:tabular-nums;font-size:16px;min-width:22px;display:inline-block;text-align:center}
+.timer-note.done{color:var(--muted)}
+.back-link{display:block;text-align:center;margin-top:14px;font-size:13.5px;color:var(--muted);text-decoration:none}
+.back-link:hover{color:var(--accent2)}
+
+.box-anim{animation:riseIn .35s ease}
+.msg{border-radius:10px;font-size:13.5px}
+.msg.err{border:1px solid rgba(192,57,43,.45)}
+.msg.okk{border:1px solid rgba(39,174,96,.45)}
 </style>
 </head>
 <body>
@@ -28,57 +78,83 @@
   <a class="btn small ghost" href="index.html">← হোম</a>
 </div></header>
 
+<div class="form-wrap">
 <div class="form-box">
   <div id="mainBox">
-    <p style="font-size:14px;color:var(--muted);margin-bottom:12px">এটি <b>Hablullah Educational Hub</b>-এর নিজস্ব লগইন। এই সাইটের জন্য আলাদা একটা পাসওয়ার্ড দিন। Gmail, Facebook বা অন্য কোনো সাইটের পাসওয়ার্ড এখানে দেবেন না।</p>
+    <div class="form-icon">🔐</div>
+    <div class="intro-note">এটি <b>Hablullah Educational Hub</b>-এর নিজস্ব লগইন। এই সাইটের জন্য আলাদা একটা পাসওয়ার্ড দিন। Gmail, Facebook বা অন্য কোনো সাইটের পাসওয়ার্ড এখানে দেবেন না।</div>
     <div id="nextNote" class="msg err" style="display:none;margin-bottom:12px">এই ফিচার ব্যবহার করতে আগে লগইন করুন। লগইনের পর আপনি আগের পেজেই ফিরে যাবেন।</div>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:12px">✅ একবার লগইন করলেই AI সহকারী, চীনা বাদাম চ্যাটসহ সব ফিচার চালু হয়ে যাবে।</p>
-    <div class="tabs" style="margin-top:0">
+    <div class="feature-note">✅ একবার লগইন করলেই AI সহকারী, চীনা বাদাম চ্যাটসহ সব ফিচার চালু হয়ে যাবে।</div>
+
+    <div class="tabs seg">
       <button id="tabLogin" class="active">লগইন</button>
       <button id="tabReg">রেজিস্টার</button>
     </div>
 
-    <h1 id="title">লগইন করুন</h1>
-    <input id="name" placeholder="আপনার নাম" style="display:none" autocomplete="name">
-    <input id="email" type="email" placeholder="ইমেইল" autocomplete="email">
+    <h1 id="title">👋 লগইন করুন</h1>
+
+    <div class="field">
+      <span class="ic">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </span>
+      <input id="name" class="has-ic" placeholder="আপনার নাম" style="display:none" autocomplete="name">
+    </div>
+
+    <div class="field">
+      <span class="ic">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6c0 1-10 7-10 7S2 7 2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+      </span>
+      <input id="email" class="has-ic" type="email" placeholder="ইমেইল" autocomplete="email">
+    </div>
 
     <div class="pw">
+      <span class="ic">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </span>
       <input id="pass" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" autocomplete="current-password">
       <button type="button" id="eye" aria-label="পাসওয়ার্ড দেখান" title="পাসওয়ার্ড দেখান বা লুকান"></button>
     </div>
 
-    <button class="btn" id="go" style="width:100%">লগইন</button>
-    <p style="margin-top:12px;font-size:14px"><a href="#" id="forgot" style="color:var(--accent2)">পাসওয়ার্ড ভুলে গেছেন?</a></p>
+    <button class="btn main" id="go">লগইন</button>
+    <div class="link-row"><a href="#" id="forgot">পাসওয়ার্ড ভুলে গেছেন?</a></div>
     <div id="status"></div>
   </div>
 
   <div id="otpBox">
-    <h1>ইমেইল ভেরিফাই করুন</h1>
-    <p style="font-size:14px;color:var(--muted);margin-bottom:14px">আমরা <b id="otpEmail"></b>-এ একটা ৬-সংখ্যার কোড পাঠিয়েছি। নিচে সেই কোডটি লিখুন।</p>
-    <input id="otpCode" type="text" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code">
-    <button class="btn" id="otpGo" style="width:100%;margin-top:10px">ভেরিফাই করুন</button>
+    <div class="form-icon">📩</div>
+    <h1 style="justify-content:center">ইমেইল ভেরিফাই করুন</h1>
+    <p class="otp-sub">আমরা <b id="otpEmail"></b>-এ একটা ৬-সংখ্যার কোড পাঠিয়েছি। নিচে সেই কোডটি লিখুন।</p>
+    <div class="otp-wrap"><input id="otpCode" type="text" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code"></div>
+    <div class="timer-note" id="otpTimerNote">⏳ কোড আসতে সময় লাগতে পারে: <b id="otpTimerNum">50</b> সেকেন্ড</div>
+    <button class="btn main" id="otpGo">ভেরিফাই করুন</button>
     <div id="otpStatus"></div>
     <div id="resendBox">
-      <button class="btn ghost" id="resend" style="width:100%" disabled>আবার কোড পাঠান</button>
+      <button class="btn ghost wide" id="resend" disabled>আবার কোড পাঠান</button>
     </div>
-    <p style="margin-top:12px;font-size:14px"><a href="#" id="backToForm" style="color:var(--muted)">← ফিরে যান</a></p>
+    <a href="#" id="backToForm" class="back-link">← ফিরে যান</a>
   </div>
 
   <div id="resetBox">
-    <h1>পাসওয়ার্ড রিসেট</h1>
-    <p style="font-size:14px;color:var(--muted);margin-bottom:14px">আমরা <b id="resetEmail"></b>-এ একটা ৬-সংখ্যার কোড পাঠিয়েছি। কোড ও নতুন পাসওয়ার্ড দিন।</p>
-    <input id="resetCode" type="text" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code">
-    <div class="pw" style="margin-top:10px">
+    <div class="form-icon">🔑</div>
+    <h1 style="justify-content:center">পাসওয়ার্ড রিসেট</h1>
+    <p class="otp-sub">আমরা <b id="resetEmail"></b>-এ একটা ৬-সংখ্যার কোড পাঠিয়েছি। কোড ও নতুন পাসওয়ার্ড দিন।</p>
+    <div class="otp-wrap"><input id="resetCode" type="text" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code"></div>
+    <div class="timer-note" id="resetTimerNote">⏳ কোড আসতে সময় লাগতে পারে: <b id="resetTimerNum">50</b> সেকেন্ড</div>
+    <div class="pw">
+      <span class="ic">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </span>
       <input id="newPass" type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" autocomplete="new-password">
       <button type="button" id="eye2" aria-label="পাসওয়ার্ড দেখান" title="পাসওয়ার্ড দেখান বা লুকান"></button>
     </div>
-    <button class="btn" id="resetGo" style="width:100%;margin-top:6px">পাসওয়ার্ড বদলান</button>
+    <button class="btn main" id="resetGo">পাসওয়ার্ড বদলান</button>
     <div id="resetStatus"></div>
-    <div id="resendResetBox" style="margin-top:12px">
-      <button class="btn ghost" id="resendReset" style="width:100%" disabled>আবার কোড পাঠান</button>
+    <div id="resendResetBox" style="margin-top:14px">
+      <button class="btn ghost wide" id="resendReset" disabled>আবার কোড পাঠান</button>
     </div>
-    <p style="margin-top:12px;font-size:14px"><a href="#" id="backToForm2" style="color:var(--muted)">← ফিরে যান</a></p>
+    <a href="#" id="backToForm2" class="back-link">← ফিরে যান</a>
   </div>
+</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -108,7 +184,7 @@ function setEye(show) {
 $('eye').onclick = () => { setEye($('pass').type === 'password'); $('pass').focus(); };
 setEye(false);
 
-/* ===== কাউন্টডাউন ===== */
+/* ===== কাউন্টডাউন (৬০ থেকে ১ পর্যন্ত, রিফ্রেশেও চলতে থাকে) ===== */
 const timers = {};
 function runCd(key, end, onTick, onDone) {
   clearInterval(timers[key]);
@@ -132,23 +208,42 @@ function resumeCd(key, onTick, onDone) {
   return false;
 }
 
-/* ===== OTP কোড বক্স ===== */
+/* ===== OTP কোড বক্স দেখানো/লুকানো ===== */
+const arriveTick = (noteId, numId) => left => {
+  $(numId).textContent = bn(left);
+  $(noteId).classList.remove('done');
+};
+const arriveDone = (noteId, textDone) => () => {
+  $(noteId).textContent = textDone;
+  $(noteId).classList.add('done');
+};
+function startArriveTimer(key, noteId, numId, doneText) {
+  startCd(key, 50, arriveTick(noteId, numId), arriveDone(noteId, doneText));
+}
+function resumeArriveTimer(key, noteId, numId, doneText) {
+  if (!resumeCd(key, arriveTick(noteId, numId), arriveDone(noteId, doneText))) arriveDone(noteId, doneText)();
+}
+
 function showOtpBox(email) {
   pendingEmail = email;
   try { sessionStorage.setItem('pendingEmail', email); } catch (e) {}
   $('mainBox').style.display = 'none';
   $('otpBox').style.display = 'block';
+  $('otpBox').classList.add('box-anim');
   $('otpEmail').textContent = email;
   $('otpCode').value = '';
   sayOtp('');
+  startArriveTimer('otpArrive', 'otpTimerNote', 'otpTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
   try { $('otpCode').focus(); } catch (e) {}
 }
 function hideOtpBox() {
   $('mainBox').style.display = 'block';
+  $('mainBox').classList.add('box-anim');
   $('otpBox').style.display = 'none';
 }
 $('backToForm').onclick = e => { e.preventDefault(); hideOtpBox(); };
 
+/* ===== কোড আবার পাঠানো ===== */
 const resendTick = left => { const b = $('resend'); b.disabled = true; b.textContent = `আবার কোড পাঠান (${bn(left)} সেকেন্ড)`; };
 const resendDone = () => { const b = $('resend'); b.disabled = false; b.textContent = 'আবার কোড পাঠান'; };
 function startResendCd(startNow) {
@@ -163,8 +258,10 @@ $('resend').onclick = async () => {
   if (error) { sayOtp(nice(error.message)); resendDone(); return; }
   sayOtp('নতুন কোড পাঠানো হয়েছে।', true);
   startCd('resend', 60, resendTick, resendDone);
+  startArriveTimer('otpArrive', 'otpTimerNote', 'otpTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
 };
 
+/* ===== কোড ভেরিফাই ===== */
 $('otpGo').onclick = async () => {
   const email = pendingEmail;
   const code = $('otpCode').value.trim();
@@ -186,7 +283,7 @@ function setMode(m) {
   $('tabLogin').classList.toggle('active', m === 'login');
   $('tabReg').classList.toggle('active', m === 'reg');
   $('name').style.display = m === 'reg' ? 'block' : 'none';
-  $('title').textContent = m === 'reg' ? 'নতুন অ্যাকাউন্ট খুলুন' : 'লগইন করুন';
+  $('title').textContent = m === 'reg' ? '✨ নতুন অ্যাকাউন্ট খুলুন' : '👋 লগইন করুন';
   $('go').textContent = m === 'reg' ? 'রেজিস্টার করুন' : 'লগইন';
   $('pass').autocomplete = m === 'reg' ? 'new-password' : 'current-password';
   $('status').innerHTML = '';
@@ -238,7 +335,7 @@ $('go').onclick = async () => {
   }
 };
 
-/* ===== পাসওয়ার্ড রিসেট ===== */
+/* ===== পাসওয়ার্ড রিসেট (কোড দিয়ে, লিংক দিয়ে নয়) ===== */
 let resetEmail = '';
 function sayReset(t, ok) { $('resetStatus').innerHTML = `<div class="msg ${ok ? 'okk' : 'err'}">${t}</div>`; }
 
@@ -247,14 +344,17 @@ function showResetBox(email) {
   try { sessionStorage.setItem('resetEmail', email); } catch (e) {}
   $('mainBox').style.display = 'none';
   $('resetBox').style.display = 'block';
+  $('resetBox').classList.add('box-anim');
   $('resetEmail').textContent = email;
   $('resetCode').value = '';
   $('newPass').value = '';
   sayReset('');
+  startArriveTimer('resetArrive', 'resetTimerNote', 'resetTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
   try { $('resetCode').focus(); } catch (e) {}
 }
 function hideResetBox() {
   $('mainBox').style.display = 'block';
+  $('mainBox').classList.add('box-anim');
   $('resetBox').style.display = 'none';
 }
 $('backToForm2').onclick = e => { e.preventDefault(); hideResetBox(); };
@@ -290,6 +390,7 @@ $('resendReset').onclick = async () => {
   if (error) { sayReset(nice(error.message)); resendResetDone(); return; }
   sayReset('নতুন কোড পাঠানো হয়েছে।', true);
   startCd('resendReset', 60, resendResetTick, resendResetDone);
+  startArriveTimer('resetArrive', 'resetTimerNote', 'resetTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
 };
 
 $('resetGo').onclick = async () => {
@@ -319,9 +420,19 @@ $('resetCode').addEventListener('input', () => { $('resetCode').value = $('reset
 
 /* ===== পেজ খোলার সময় ===== */
 try { pendingEmail = sessionStorage.getItem('pendingEmail') || ''; } catch (e) {}
-if (resumeCd('resend', resendTick, resendDone) && pendingEmail) showOtpBox(pendingEmail);
+if (resumeCd('resend', resendTick, resendDone) && pendingEmail) {
+  $('mainBox').style.display = 'none';
+  $('otpBox').style.display = 'block';
+  $('otpEmail').textContent = pendingEmail;
+  resumeArriveTimer('otpArrive', 'otpTimerNote', 'otpTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
+}
 try { resetEmail = sessionStorage.getItem('resetEmail') || ''; } catch (e) {}
-if (resumeCd('resendReset', resendResetTick, resendResetDone) && resetEmail) showResetBox(resetEmail);
+if (resumeCd('resendReset', resendResetTick, resendResetDone) && resetEmail) {
+  $('mainBox').style.display = 'none';
+  $('resetBox').style.display = 'block';
+  $('resetEmail').textContent = resetEmail;
+  resumeArriveTimer('resetArrive', 'resetTimerNote', 'resetTimerNum', '📩 কোড না পেলে "আবার কোড পাঠান" চাপুন');
+}
 sb.auth.getSession().then(({ data }) => { if (data.session) location.href = nextUrl; });
 </script>
 </body>
